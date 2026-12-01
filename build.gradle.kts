@@ -6,7 +6,7 @@ plugins {
 
 group = "dev.sojunx"
 version = "0.1.0"
-description = "pickrr-api"
+description = "pickrr"
 
 java {
     toolchain {

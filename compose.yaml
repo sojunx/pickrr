@@ -1,7 +1,7 @@
 services:
   api:
     build: .
-    image: pickrr-api:latest
+    image: pickrr:latest
     ports: ["8080:8080"]
     restart: unless-stopped
     environment:

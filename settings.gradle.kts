@@ -1,1 +1,1 @@
-rootProject.name = "pickrr-api"
+rootProject.name = "pickrr"
