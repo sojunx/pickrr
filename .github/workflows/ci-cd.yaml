@@ -93,6 +93,21 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
+      - name: Check required variables
+        env:
+          APP_HOST: ${{ vars.APP_HOST }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+        run: |
+          missing=0
+          for name in APP_HOST DEPLOY_HOST SSH_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Variable $name is empty in environment '${{ github.ref_name == 'main' && 'production' || 'staging' }}'"
+              missing=1
+            fi
+          done
+          exit $missing
+
       - name: Check secrets.env exists on server
         run: |
           ssh "$TARGET" "test -f $APP_DIR/secrets.env" || {
