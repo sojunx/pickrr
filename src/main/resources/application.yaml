@@ -1,2 +1,12 @@
 spring:
   application.name: pickrr
+
+  jpa:
+    hibernate.ddl-auto: validate
+    open-in-view: false
+    show-sql: true
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres
+    username: postgres
+    password: change-me
