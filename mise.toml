@@ -1,0 +1,15 @@
+[tools]
+java = "temurin-25"
+python = "3.15"
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+
+[tasks."seed:install"]
+description = "Install Python deps for the database seeder"
+run = "pip install -q -r seeder/requirements.txt"
+
+[tasks.seed]
+description = "Seed the database with fake users and roles"
+depends = ["seed:install"]
+run = "python seeder/seed.py"
