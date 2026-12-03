@@ -62,7 +62,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    environment: $${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     concurrency:
       group: deploy-${{ github.ref_name }}
       cancel-in-progress: false
@@ -80,7 +80,7 @@ jobs:
         uses: tailscale/github-action@v3
         with:
           tags: tag:ci
-          oauth-client-id: $${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
 
       - name: Setup SSH
