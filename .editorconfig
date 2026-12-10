@@ -16,13 +16,23 @@ ij_java_keep_simple_classes_in_one_line = true
 ij_java_keep_simple_methods_in_one_line = true
 ij_java_keep_simple_lambdas_in_one_line = true
 ij_java_keep_simple_blocks_in_one_line = true
-# Wrap parameters / call chains when a line exceeds 120 characters
-ij_java_method_parameters_wrap = normal
-ij_java_call_parameters_wrap = normal
-ij_java_method_call_chain_wrap = normal
-ij_java_binary_operation_wrap = normal
-# { return x; } instead of {return x;}
-ij_java_space_within_braces = true
+# Indent wrapped lines by 8 so they stand out from the method body
+ij_java_continuation_indent_size = 8
+# Wrap comments/Javadoc longer than 120 chars
+ij_java_wrap_comments = true
+# Lines longer than 120 chars: "chop down" (one item per line); short ones stay on one line
+ij_java_method_parameters_wrap = on_every_item
+ij_java_method_parameters_new_line_after_left_paren = true
+ij_java_call_parameters_wrap = on_every_item
+ij_java_call_parameters_new_line_after_left_paren = true
+ij_java_method_call_chain_wrap = on_every_item
+ij_java_wrap_first_method_in_call_chain = true
+ij_java_binary_operation_wrap = on_every_item
+ij_java_ternary_operation_wrap = on_every_item
+ij_java_record_components_wrap = on_every_item
+ij_java_extends_list_wrap = on_every_item
+ij_java_throws_list_wrap = on_every_item
+ij_java_array_initializer_wrap = on_every_item
 # Keep short Javadoc on one line: /** ... */
 ij_java_doc_do_not_wrap_if_one_line = true
 # Never collapse imports into wildcards
