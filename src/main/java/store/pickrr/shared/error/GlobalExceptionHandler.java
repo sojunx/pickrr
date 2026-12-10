@@ -18,8 +18,8 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Centralized error handling: every error is returned as a ProblemDetail (RFC 9457).
- * Built-in Spring MVC errors (400, 404, 405...) are handled by {@link ResponseEntityExceptionHandler}.
+ * Centralized error handling: every error is returned as a ProblemDetail (RFC 9457). Built-in Spring MVC errors (400,
+ * 404, 405...) are handled by {@link ResponseEntityExceptionHandler}.
  */
 @Slf4j
 @RestControllerAdvice
@@ -63,9 +63,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * Validation errors: adds "errors" = { field name: message }.
      */
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-                                                                  HttpHeaders headers, HttpStatusCode status,
-                                                                  WebRequest request) {
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(e -> errors.putIfAbsent(e.getField(), e.getDefaultMessage()));
         ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Validation failed", "VALIDATION_FAILED");
