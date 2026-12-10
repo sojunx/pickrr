@@ -3,6 +3,7 @@ package store.pickrr.shared.error;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -16,50 +17,66 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import lombok.extern.slf4j.Slf4j;
-
 /**
- * Xử lý lỗi tập trung: mọi lỗi trả về dạng ProblemDetail (RFC 9457).
- * Lỗi có sẵn của Spring MVC (400, 404, 405...) do {@link ResponseEntityExceptionHandler} lo.
+ * Centralized error handling: every error is returned as a ProblemDetail (RFC 9457).
+ * Built-in Spring MVC errors (400, 404, 405...) are handled by {@link ResponseEntityExceptionHandler}.
  */
 @Slf4j
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(NotFoundException.class)
-    ProblemDetail handleNotFound(NotFoundException ex) { return problem(HttpStatus.NOT_FOUND, ex.getMessage()); }
+    ProblemDetail handleNotFound(NotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, ex.getMessage(), ex.getCode());
+    }
 
     @ExceptionHandler(ConflictException.class)
-    ProblemDetail handleConflict(ConflictException ex) { return problem(HttpStatus.CONFLICT, ex.getMessage()); }
+    ProblemDetail handleConflict(ConflictException ex) {
+        return problem(HttpStatus.CONFLICT, ex.getMessage(), ex.getCode());
+    }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail handleBadRequest(IllegalArgumentException ex) { return problem(HttpStatus.BAD_REQUEST, ex.getMessage()); }
+    ProblemDetail handleBadRequest(IllegalArgumentException ex) {
+        return problem(HttpStatus.BAD_REQUEST, ex.getMessage(), "BAD_REQUEST");
+    }
 
-    /** Lỗi security ném ra từ trong controller/service (vd. @PreAuthorize), tránh bị biến thành 500. */
+    /**
+     * Security exceptions thrown from controllers/services (e.g. @PreAuthorize), so they don't become 500.
+     */
     @ExceptionHandler(AuthenticationException.class)
-    ProblemDetail handleUnauthorized(AuthenticationException ex) { return problem(HttpStatus.UNAUTHORIZED, ex.getMessage()); }
+    ProblemDetail handleUnauthorized(AuthenticationException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, ex.getMessage(), "UNAUTHORIZED");
+    }
 
     @ExceptionHandler(AccessDeniedException.class)
-    ProblemDetail handleForbidden(AccessDeniedException ex) { return problem(HttpStatus.FORBIDDEN, "Access denied"); }
+    ProblemDetail handleForbidden(AccessDeniedException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Access denied", "FORBIDDEN");
+    }
 
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception ex) {
         log.error("Unexpected error", ex);
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error", "INTERNAL_ERROR");
     }
 
-    /** Lỗi validation: thêm "errors" = { tên field: thông báo }. */
+    /**
+     * Validation errors: adds "errors" = { field name: message }.
+     */
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+                                                                  HttpHeaders headers, HttpStatusCode status,
+                                                                  WebRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(e -> errors.putIfAbsent(e.getField(), e.getDefaultMessage()));
-        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Validation failed");
+        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Validation failed", "VALIDATION_FAILED");
         body.setProperty("errors", errors);
         return handleExceptionInternal(ex, body, headers, status, request);
     }
 
-    private static ProblemDetail problem(HttpStatus status, String detail) {
-        return ProblemDetail.forStatusAndDetail(status, detail);
+    private static ProblemDetail problem(HttpStatus status, String detail, String code) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(status, detail);
+        body.setProperty("code", code);
+
+        return body;
     }
 }
