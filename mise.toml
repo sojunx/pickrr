@@ -1,0 +1,7 @@
+[tools]
+java = "temurin-25"
+gradle = "9.9.3"
+
+[env]
+# Tự nạp biến từ .env khi vào thư mục dự án (bỏ qua nếu chưa có file)
+_.file = { path = ".env", redact = true }

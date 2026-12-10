@@ -1,0 +1,12 @@
+# Ignore Gradle project-specific cache directory
+.gradle
+
+# Ignore Gradle build output directory
+build
+
+# Biến môi trường thật (mật khẩu DB...)
+.env
+
+# IntelliJ (cấu hình cá nhân của IDE)
+.idea/
+*.iml

@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: pickrr
+  config:
+    # Đọc biến từ file .env ở thư mục dự án (chạy bằng IntelliJ hay Gradle đều được). Không có file thì bỏ qua.
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:pickrr}
+    username: ${DB_USERNAME:pickrr}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Schema do Flyway quản lý (src/main/resources/db/migration). Hibernate chỉ kiểm tra entity khớp với bảng.
+      ddl-auto: validate
+
+pickrr:
+  jwt:
+    secret: ${JWT_SECRET:}
+    ttl: 1h
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
