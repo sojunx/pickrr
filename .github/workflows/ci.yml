@@ -11,13 +11,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # CI: build + toàn bộ test. Test cần DB dùng Testcontainers (runner có sẵn Docker).
+  # CI: build + all tests. DB tests use Testcontainers (Docker is available on the runner).
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5 # cài Java theo mise.toml, giống máy dev
-      - uses: gradle/actions/setup-gradle@v6 # cache Gradle + kiểm tra gradle-wrapper.jar
+      - uses: jdx/mise-action@v5 # installs Java from mise.toml, same as local
+      - uses: gradle/actions/setup-gradle@v6 # Gradle cache + gradle-wrapper.jar validation
       - run: ./gradlew build
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -25,7 +25,7 @@ jobs:
           name: test-reports
           path: build/reports/tests/
 
-  # CD: build Docker image và đẩy lên GitHub Container Registry (chỉ khi push main hoặc tag v*)
+  # CD: build the Docker image and push it to GitHub Container Registry (only on push to main or v* tags)
   image:
     needs: build
     if: github.event_name == 'push'

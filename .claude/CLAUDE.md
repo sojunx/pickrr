@@ -1,80 +1,91 @@
-# Pickrr — định hướng kiến trúc
+# Pickrr — architecture and conventions
 
-> File này Claude Code tự đọc ở mỗi session trong dự án. Ghi lại các quyết định kiến trúc đã chốt.
+> Claude Code reads this file in every session of this project. It records decisions that are already settled.
 
-## Quyết định đã chốt
+## Language
 
-- **Modulith** (modular monolith) với **Spring Modulith**. Tách microservices sau, chỉ khi thật sự cần.
-- **Không dùng Spring Cloud.**
-- Build: Gradle với Kotlin DSL (`*.gradle.kts`). Code ứng dụng **chỉ dùng Java**, không viết Kotlin.
-- Công cụ (Java, Gradle) quản lý bằng `mise.toml`. Chạy lệnh qua mise: `mise exec -- ./gradlew build`.
-- Stack: Spring Boot 4.2, Spring Modulith 2.2, Java 25, JPA + PostgreSQL 18, Bean Validation, Lombok. Version ghi thẳng trong `build.gradle.kts`; thư viện để Spring Boot/Modulith BOM quản lý version.
-- Version dự án không có hậu tố (`0.0.1`, không dùng `-SNAPSHOT`).
-- **Format**: dùng formatter của IntelliJ theo `.editorconfig` (tối đa 120 ký tự, gộp về một dòng khi đủ ngắn). Không dùng formatter ngoài (Spotless...). Khi Claude viết code: viết sẵn theo phong cách này.
-- **Ít file**: giữ thư mục gốc gọn, không thêm file cấu hình nếu không thật sự cần.
-- **Lombok**: dùng `@RequiredArgsConstructor` cho constructor injection, `@Getter` cho entity. Entity JPA: `@NoArgsConstructor(access = PROTECTED)` và factory method, không dùng `@Data`.
+- **Talk to the user in Vietnamese.**
+- **Everything in the repository is English**: code, identifiers, comments, Javadoc, config comments, docs (including this file), commit messages, PRs, issues, milestones.
 
-## Sản phẩm
+## Settled decisions
 
-**Sàn thương mại điện tử nhiều người bán**, kiểu Shopee/Lazada. User nào cũng mua được; muốn bán thì mở shop (module `seller`), không có role "seller" riêng. Role trong JWT: `USER`, `ADMIN`.
+- **Modulith** (modular monolith) with **Spring Modulith**. Split into microservices later, only when truly needed.
+- **No Spring Cloud.**
+- Build: Gradle with Kotlin DSL (`*.gradle.kts`). Application code is **Java only**, no Kotlin.
+- Tools (Java, Gradle) are managed by `mise.toml`; common commands are mise tasks (see Commands).
+- Stack: Spring Boot 4.2, Spring Modulith 2.2, Java 25, JPA + PostgreSQL 18, Flyway, Bean Validation, Spring Security (OAuth2 Resource Server), springdoc, Lombok. Plugin/BOM versions are written directly in `build.gradle.kts`; library versions come from the Spring Boot / Spring Modulith BOMs.
+- Project version has no suffix (`0.0.1`, never `-SNAPSHOT`).
+- **Formatting**: IntelliJ's formatter driven by `.editorconfig` (max 120 chars, join short constructs onto one line, explicit imports). No external formatter (Spotless...). When Claude writes code, write it in this style. Never reformat Flyway migrations.
+- **Few files**: keep the root directory lean; do not add config files unless really needed.
+- **Lombok**: `@RequiredArgsConstructor` for constructor injection, `@Getter` on entities. JPA entities: `@NoArgsConstructor(access = PROTECTED)` plus factory methods; never `@Data`.
 
-### Module
+## Product
 
-| Module | Phụ trách | Trạng thái |
+**Multi-vendor e-commerce marketplace**, like Shopee/Lazada. Every user can buy; to sell, a user opens a shop (`seller` module) — there is no separate "seller" role. JWT roles: `USER`, `ADMIN`.
+
+### Modules
+
+| Module | Responsibility | Status |
 |---|---|---|
-| `shared` | hạ tầng dùng chung (OPEN module): lỗi, security, OpenAPI | có |
-| `identity` | đăng ký, đăng nhập, cấp JWT, tài khoản | chưa |
-| `seller` | shop, hồ sơ người bán | chưa |
-| `catalog` | sản phẩm, danh mục, tìm kiếm | chưa |
-| `inventory` | tồn kho, giữ hàng khi đặt | chưa |
-| `cart` | giỏ hàng | chưa |
-| `order` | đặt hàng (tách đơn theo shop), trạng thái đơn | chưa |
-| `payment` | thanh toán (giả lập trước, sau đó VNPay/MoMo) | chưa |
-| `shipping`, `review`, `promotion`, `notification` | | sau MVP |
+| `shared` | shared infrastructure (OPEN module): errors, security, OpenAPI | done |
+| `identity` | registration, login, JWT issuing, accounts | not started |
+| `seller` | shops, seller profiles | not started |
+| `catalog` | products, categories, search | not started |
+| `inventory` | stock, reservations on order | not started |
+| `cart` | shopping cart | not started |
+| `order` | orders (split per shop), order lifecycle | not started |
+| `payment` | payments (mock first, then VNPay/MoMo) | not started |
+| `shipping`, `review`, `promotion`, `notification` | | post-MVP |
 
-## Nền tảng kỹ thuật
+## Technical foundation
 
-- **Lỗi**: ném `NotFoundException` (404), `ConflictException` (409), `IllegalArgumentException` (400) từ `store.pickrr.shared.error`. `GlobalExceptionHandler` trả mọi lỗi dạng ProblemDetail; lỗi validation có thêm `errors: {field: message}`. Không tự viết try/catch trả lỗi trong controller.
-- **Security**: JWT HS256 do `identity` cấp (`POST /auth/login`, sẽ làm lại), kiểm tra bằng OAuth2 Resource Server (không viết filter riêng). Khoá ở `pickrr.jwt.secret` (env `JWT_SECRET`, ≥ 32 ký tự). User hiện tại: `@AuthenticationPrincipal Jwt jwt` → `UUID.fromString(jwt.getSubject())`. Phân quyền: claim `roles` → `ROLE_*`, dùng `@PreAuthorize`. Endpoint công khai khai báo trong `SecurityConfig`.
-- **Swagger**: `/swagger-ui.html` (springdoc), spec ở `/v3/api-docs`. Endpoint không cần token đánh dấu `@SecurityRequirements` (rỗng).
+- **Errors**: throw `NotFoundException` (404) or `ConflictException` (409) — subclasses of `BusinessException`, each carrying a stable error `code` — or `IllegalArgumentException` (400), all from `store.pickrr.shared.error`. `GlobalExceptionHandler` returns every error as a ProblemDetail with a `code`; validation errors also include `errors: {field: message}`. No try/catch-to-response in controllers.
+- **Security**: HS256 JWTs issued by `identity` (`POST /auth/login`, to be rebuilt), validated by the OAuth2 Resource Server (no custom filter). Key in `pickrr.jwt.secret` (env `JWT_SECRET`, ≥ 32 chars). Current user: `@AuthenticationPrincipal Jwt jwt` → `UUID.fromString(jwt.getSubject())`. Authorization: `roles` claim → `ROLE_*`, use `@PreAuthorize`. Public endpoints are declared in `SecurityConfig`.
+- **Swagger**: `/swagger-ui.html` (springdoc), spec at `/v3/api-docs`. Endpoints that need no token are annotated with an empty `@SecurityRequirements`.
 
 ## Database
 
-- Schema do **Flyway** quản lý: `src/main/resources/db/migration/V<n>__<module>_<mô_tả>.sql` (vd. `V4__catalog_products.sql`). Hibernate `ddl-auto: validate`. Không sửa migration đã merge; thay đổi thì thêm file mới.
-- Bảng event của Spring Modulith (bản JDBC) nằm trong `V1__modulith_event_publication.sql`.
-- Lúc dev: biến `DB_*` và `JWT_SECRET` trong `.env` (mẫu ở `.env.example`; `.env` không commit). Spring Boot tự đọc `.env` (`spring.config.import: optional:file:.env[.properties]`), chạy từ IntelliJ hay Gradle đều được. Postgres local: `docker compose up -d postgres`, hoặc trỏ tới Postgres trên homelab.
-- Docker ở máy dev: **OrbStack** (máy 8GB RAM, OrbStack trả RAM lại khi rảnh).
-- **Test cần DB dùng Testcontainers** (`postgres:18-alpine`, `@Import(TestcontainersConfiguration.class)`), chạy chung trong `./gradlew build`. Test ghi dữ liệu thì `@Transactional` để tự rollback. Test lớp web dùng `@WebMvcTest` + `@Import(SecurityConfig.class)` + `jwt()`.
-- `compose.yaml` chạy app + `postgres:18-alpine`. `Dockerfile` build từ source, nhiều stage, image JRE alpine.
+- Schema managed by **Flyway**: `src/main/resources/db/migration/V<n>__<module>_<description>.sql` (e.g. `V4__catalog_products.sql`). Hibernate `ddl-auto: validate`. Never edit a merged migration (not even formatting — Flyway checksums it); add a new one instead.
+- Spring Modulith's event table (JDBC registry) lives in `V1__modulith_event_publication.sql`.
+- Development: `DB_*` and `JWT_SECRET` in `.env` (template: `.env.example`; `.env` is never committed). Spring Boot reads `.env` itself (`spring.config.import: optional:file:.env[.properties]`), so it works from IntelliJ and Gradle. Local Postgres: `mise db:up`, or point to the homelab Postgres.
+- Docker on the dev machine: **OrbStack** (8 GB RAM machine; OrbStack releases memory when idle).
+- **DB tests use Testcontainers** (`postgres:18-alpine`, `@Import(TestcontainersConfiguration.class)`) and run as part of `mise build`. Tests that write data use `@Transactional` to roll back. Web-layer tests use `@WebMvcTest` + `@Import(SecurityConfig.class)` + `jwt()`.
+- `compose.yaml` runs the app + `postgres:18-alpine`. The `Dockerfile` builds from source in multiple stages into a JRE Alpine image.
 
 ## CI/CD
 
 - `.github/workflows/ci.yml`.
-- Job `build` (mọi push/PR): cài Java theo `mise.toml`, chạy `./gradlew build` (Testcontainers dùng Docker có sẵn trên runner).
-- Job `image` (push lên `main` hoặc tag `v*`): build Dockerfile, đẩy lên `ghcr.io/sojunx/pickrr`. Chưa có bước deploy lên homelab.
+- Job `build` (every push/PR): installs Java from `mise.toml`, runs `./gradlew build` (Testcontainers uses the runner's Docker).
+- Job `image` (push to `main` or `v*` tags): builds the Dockerfile and pushes `ghcr.io/sojunx/pickrr`. No homelab deploy step yet.
+- Dependencies are resolved through Google's Maven Central mirror first (avoids HTTP 429 on CI runners).
 
-## Quy trình làm việc (Git + GitHub)
+## Workflow (Git + GitHub)
 
-- Kế hoạch: bảng Project https://github.com/users/sojunx/projects/7. Issue, milestone, PR, commit message viết **tiếng Anh**.
-- Milestone theo tính năng, MVP trong 8 tuần (14/12/2026 – 07/02/2027): MVP 1 Accounts & Shops (tuần 1–2) → MVP 2 Catalog (3–4) → MVP 3 Cart & Checkout (5–6) → MVP 4 Payments & Release (7–8) → Post-MVP.
-- Mỗi tuần là một sprint (field `Iteration` = Week 1…8), field `Estimate (h)`. Người dùng có khoảng **4 giờ/ngày (~25 giờ/tuần)**. Chỉ tạo issue cho tuần sắp tới; lên plan tuần sau vào cuối tuần.
-- Khi làm xong việc: cập nhật trạng thái/checklist của **issue có sẵn**, không tạo issue mới nếu người dùng không yêu cầu.
-- Trạng thái trên bảng: `Todo` → `In Progress` (đang làm) → `In Review` (đã mở PR) → `Done` (đã merge).
-- `main` được bảo vệ (ruleset "Protect main"): không push thẳng, không force push, không xoá. Mọi thay đổi đi qua **PR**, phải có check `build` xanh, chỉ cho **squash merge**.
-- Nhánh: `<type>/<issue>-<mô-tả-ngắn>`, ví dụ `feat/6-open-shop`, `fix/18-stock-race`. Type: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`.
-- Commit/PR title theo Conventional Commits: `feat(seller): open a shop`. PR body có `Closes #<issue>` để issue tự đóng khi merge.
-- **Claude không tự commit/push**; chỉ hướng dẫn, người dùng tự commit.
+- Plan: GitHub Project https://github.com/users/sojunx/projects/7.
+- Feature milestones, MVP in 8 weeks (2026-12-14 → 2027-02-07): MVP 1 Accounts & Shops (weeks 1–2) → MVP 2 Catalog (3–4) → MVP 3 Cart & Checkout (5–6) → MVP 4 Payments & Release (7–8) → Post-MVP.
+- Each week is a sprint (`Iteration` field = Week 1…8) with an `Estimate (h)` field. The user has about **4 hours/day (~25 hours/week)**. Only create issues for the coming week; plan the next week at the end of each week.
+- When work is done: update the status/checklist of **existing issues**; never create new issues unless the user asks.
+- Board statuses: `Todo` → `In Progress` (working) → `In Review` (PR open) → `Done` (merged). Project workflows move cards to In Review when a PR is linked and to Done when the issue closes.
+- `main` is protected (ruleset "Protect main"): no direct pushes, no force pushes, no deletion. Every change goes through a **PR** with a green `build` check; **squash merge** only.
+- Branches: `<type>/<issue>-<short-description>`, e.g. `feat/6-open-shop`, `fix/18-stock-race`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`, `style`.
+- Commit messages and PR titles follow Conventional Commits: `feat(seller): open a shop`. PR body contains `Closes #<issue>`.
+- **Claude never commits or pushes**; it only gives instructions and the user commits.
+- Claude acts as a **mentor**: explain, give small steps, review the user's diff; write full code only when asked or when the user is stuck.
 
-## Lệnh
+## Commands
 
-- Build + toàn bộ test (cần Docker/OrbStack đang chạy): `mise exec -- ./gradlew build`
-- Chạy app: `mise exec -- ./gradlew bootRun` (cần Postgres và `.env`)
+mise tasks (`mise tasks` lists them):
+
+- `mise build`: build + all tests (OrbStack must be running for Testcontainers)
+- `mise test`: tests only
+- `mise dev`: run the app locally (needs Postgres and `.env`)
+- `mise db:up` / `mise db:down`: start / stop local Postgres (docker compose)
 - Swagger: http://localhost:8080/swagger-ui.html
-- Sơ đồ module sinh ra ở `build/spring-modulith-docs/` sau khi chạy test.
+- Module diagrams are written to `build/spring-modulith-docs/` after the tests run.
 
-## 1. Cấu trúc modulith
+## 1. Modulith structure
 
-**Một** project Gradle, **một** Spring Boot app, **một** database. Module **không** phải Gradle subproject: mỗi module là một **package con trực tiếp** của package gốc `store.pickrr`.
+**One** Gradle project, **one** Spring Boot app, **one** database. Modules are **not** Gradle subprojects: each module is a **direct sub-package** of the root package `store.pickrr`.
 
 ```
 pickrr/
@@ -83,11 +94,11 @@ pickrr/
 ├── build.gradle.kts
 └── src/
     ├── main/java/store/pickrr/
-    │   ├── PickrrApplication.java        # @SpringBootApplication, đặt ở package gốc
+    │   ├── PickrrApplication.java        # @SpringBootApplication, in the root package
     │   ├── catalog/                      # module "catalog"
-    │   │   ├── CatalogService.java       # ở package gốc của module = API công khai
-    │   │   ├── ProductPublished.java     # event công khai
-    │   │   └── internal/                 # package con = nội bộ, module khác không được đụng vào
+    │   │   ├── CatalogService.java       # in the module's root package = public API
+    │   │   ├── ProductPublished.java     # public event
+    │   │   └── internal/                 # sub-package = internal, other modules must not touch it
     │   │       ├── ProductRepository.java
     │   │       └── ...
     │   └── order/                        # module "order"
@@ -98,64 +109,65 @@ pickrr/
         └── ModularityTests.java          # ApplicationModules.of(PickrrApplication.class).verify()
 ```
 
-### Quy tắc ranh giới module (Spring Modulith kiểm tra)
+### Module boundary rules (verified by Spring Modulith)
 
-1. **API công khai** = các type nằm ngay trong package gốc của module (`store.pickrr.order`). **Package con** (`store.pickrr.order.internal`, …) là nội bộ. Module khác chỉ được dùng API công khai.
-2. **Không vòng phụ thuộc** giữa các module.
-3. Khi cần giới hạn chặt module nào được phụ thuộc module nào: tạo `package-info.java` cho module với `@ApplicationModule(allowedDependencies = …)`. Mặc định không cần file này.
-4. **Ưu tiên event** thay vì gọi trực tiếp: publish bằng `ApplicationEventPublisher`, nhận bằng `@ApplicationModuleListener`. Event được lưu vào bảng `event_publication` (Spring Modulith, bản JDBC) nên không mất khi listener lỗi.
-5. **Dữ liệu riêng**: mỗi module sở hữu bảng của mình (schema hoặc tiền tố bảng riêng). Không join hay ghi trực tiếp vào bảng của module khác.
-6. **Test**:
-   - `ModularityTests` gọi `.verify()` để build fail ngay khi vi phạm ranh giới.
-   - `@ApplicationModuleTest` để test tích hợp riêng từng module, không cần khởi động cả app.
-7. **`store.pickrr.shared`** là module OPEN chỉ chứa hạ tầng kỹ thuật (lỗi, security, OpenAPI). Không đặt logic nghiệp vụ ở đây.
+1. **Public API** = types directly in a module's root package (`store.pickrr.order`). **Sub-packages** (`store.pickrr.order.internal`, …) are internal. Other modules may only use the public API.
+2. **No cycles** between modules.
+3. To restrict which modules a module may depend on, add a `package-info.java` with `@ApplicationModule(allowedDependencies = …)`. Not needed by default.
+4. **Prefer events** over direct calls: publish with `ApplicationEventPublisher`, consume with `@ApplicationModuleListener`. Events are stored in the `event_publication` table (Spring Modulith JDBC registry), so they are not lost when a listener fails.
+5. **Own your data**: each module owns its tables (own schema or table prefix). Never join or write directly to another module's tables.
+6. **Tests**:
+   - `ModularityTests` calls `.verify()` so the build fails on boundary violations.
+   - `@ApplicationModuleTest` for module-level integration tests without starting the whole app.
+7. **`store.pickrr.shared`** is an OPEN module with technical infrastructure only (errors, security, OpenAPI). No business logic there.
 
-Giữ đúng các quy tắc này thì sau này tách một module ra thành service gần như chỉ là:
-- chuyển package sang project mới;
-- đổi lời gọi trực tiếp thành HTTP;
-- đổi event trong tiến trình thành message queue.
+Following these rules, extracting a module into a service later is mostly:
+- move the package into a new project;
+- turn direct calls into HTTP;
+- turn in-process events into a message queue.
 
-## 2. Đặt tên
+## 2. Naming
 
-| Thứ | Quy ước | Ví dụ |
+| Thing | Convention | Example |
 |---|---|---|
-| Package gốc / Gradle `group` | Đảo ngược domain `pickrr.store` | `store.pickrr` |
-| Module | Đặt theo **nghiệp vụ**, dùng danh từ số ít, viết thường. Không đặt theo kỹ thuật (`db`, `api`, `util`) | `catalog`, `order`, `payment` |
-| Package | `store.pickrr.<module>`, phần nội bộ ở `store.pickrr.<module>.internal` | `store.pickrr.order.internal` |
-| Service công khai | `<Module>Service` hoặc theo use case | `OrderService`, `PlaceOrder` |
-| Event | Danh từ + động từ quá khứ | `OrderPlaced`, `ProductPublished` |
-| Bảng DB | Số nhiều, snake_case, tiền tố module khi dễ trùng | `orders`, `order_items`, `catalog_categories` |
-| Migration | `V<n>__<module>_<mô_tả>.sql` | `V4__catalog_products.sql` |
+| Root package / Gradle `group` | Reversed domain `pickrr.store` | `store.pickrr` |
+| Module | Named after the **business capability**, singular lowercase noun. Never technical (`db`, `api`, `util`) | `catalog`, `order`, `payment` |
+| Package | `store.pickrr.<module>`, internals in `store.pickrr.<module>.internal` | `store.pickrr.order.internal` |
+| Public service | `<Module>Service` or per use case | `OrderService`, `PlaceOrder` |
+| Event | Noun + past-tense verb | `OrderPlaced`, `ProductPublished` |
+| DB table | Plural, snake_case, module prefix when names could clash | `orders`, `order_items`, `catalog_categories` |
+| Migration | `V<n>__<module>_<description>.sql` | `V4__catalog_products.sql` |
+| Error code | `UPPER_SNAKE_CASE`, prefixed by module/entity | `USER_EMAIL_TAKEN`, `SHOP_NOT_FOUND` |
 
-Khi tách thành microservices: artifact/Docker image là `pickrr-<module>`, hostname trùng tên module (`http://order:8080`).
+When splitting into microservices: artifact/Docker image `pickrr-<module>`, hostname = module name (`http://order:8080`).
 
-Mẹo chia module: nếu hai phần luôn phải đổi cùng nhau, hoặc gọi nhau liên tục, thì chúng nên là một module.
+Module-splitting tip: if two parts always change together or call each other constantly, they belong in one module.
 
-## 3. Khi nào tách thành microservices
+## 3. When to split into microservices
 
-Chỉ tách một module ra khi có lý do cụ thể, ví dụ:
-- cần scale riêng (tải lớn hơn hẳn phần còn lại);
-- cần deploy độc lập với nhịp khác;
-- một team riêng sở hữu nó;
-- yêu cầu khác biệt về công nghệ hoặc độ tin cậy.
+Only extract a module for a concrete reason, e.g.:
+- it needs to scale independently (much higher load than the rest);
+- it needs independent deployment on a different cadence;
+- a separate team owns it;
+- different technology or reliability requirements.
 
-Chi phí lớn nhất của microservices nằm ở vận hành (deploy, debug khi request đi qua nhiều service, đồng bộ dữ liệu), không nằm ở code.
+The biggest cost of microservices is operations (deployment, debugging requests across services, data consistency), not code.
 
-Lúc đó mới chuyển sang multi-project:
-- `services/<tên>/`: mỗi service là một Spring Boot app riêng;
-- `libs/<tên>-api/`: contract mà service khác dùng để gọi;
-- `deploy/compose.yaml`: chạy cả hệ thống ở máy local.
+Only then move to a multi-project layout:
+- `services/<name>/`: one Spring Boot app per service;
+- `libs/<name>-api/`: contracts other services use to call it;
+- `deploy/compose.yaml`: runs the whole system locally.
 
-## 4. Thay Spring Cloud bằng gì (khi đã lên microservices)
+## 4. Replacing Spring Cloud (once on microservices)
 
-| Spring Cloud | Thay bằng |
+| Spring Cloud | Replacement |
 |---|---|
-| Eureka (tìm địa chỉ service) | DNS có sẵn của Docker Compose hoặc Kubernetes: gọi thẳng `http://catalog:8080` |
-| Spring Cloud Gateway | Traefik hoặc nginx đứng trước, hoặc Ingress nếu chạy Kubernetes |
-| Config Server | Biến môi trường + `application.yaml` theo profile, hoặc ConfigMap/Secret trên K8s |
-| OpenFeign (gọi HTTP giữa service) | `RestClient` + interface `@HttpExchange` (có sẵn trong Spring Framework) |
-| Circuit Breaker | Dùng thẳng thư viện Resilience4j |
-| Sleuth (tracing) | Micrometer Tracing + OpenTelemetry qua Spring Boot Actuator |
-| Spring Cloud Stream | Dùng thẳng `spring-kafka` hoặc `spring-amqp` |
+| Eureka (service discovery) | Docker Compose or Kubernetes DNS: call `http://catalog:8080` directly |
+| Spring Cloud Gateway | Traefik or nginx in front, or a Kubernetes Ingress |
+| Config Server | Environment variables + profile-specific `application.yaml`, or ConfigMap/Secret on K8s |
+| OpenFeign (HTTP between services) | `RestClient` + `@HttpExchange` interfaces (built into Spring Framework) |
+| Circuit Breaker | Resilience4j directly |
+| Sleuth (tracing) | Micrometer Tracing + OpenTelemetry via Spring Boot Actuator |
+| Spring Cloud Stream | `spring-kafka` or `spring-amqp` directly |
 
-Mỗi service chỉ là một Spring Boot app bình thường, không thêm lớp "ma thuật" nào.
+Each service is just a plain Spring Boot app, with no extra "magic" layer.

@@ -1,6 +1,6 @@
 pluginManagement {
     repositories {
-        // Mirror của Maven Central (Google): tránh lỗi 429 Too Many Requests của Maven Central trên CI
+        // Google's Maven Central mirror: avoids HTTP 429 Too Many Requests from Maven Central on CI
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
     }

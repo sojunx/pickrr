@@ -10,12 +10,26 @@ indent_size = 4
 
 [*.java]
 max_line_length = 120
-# Cho IntelliJ "Reformat Code" gần giống Palantir: gộp dòng ngắn
+# IntelliJ "Reformat Code": join short constructs onto one line
 ij_java_keep_line_breaks = false
 ij_java_keep_simple_classes_in_one_line = true
 ij_java_keep_simple_methods_in_one_line = true
 ij_java_keep_simple_lambdas_in_one_line = true
 ij_java_keep_simple_blocks_in_one_line = true
+# Wrap parameters / call chains when a line exceeds 120 characters
+ij_java_method_parameters_wrap = normal
+ij_java_call_parameters_wrap = normal
+ij_java_method_call_chain_wrap = normal
+ij_java_binary_operation_wrap = normal
+# { return x; } instead of {return x;}
+ij_java_space_within_braces = true
+# Keep short Javadoc on one line: /** ... */
+ij_java_doc_do_not_wrap_if_one_line = true
+# Never collapse imports into wildcards
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
+# Import order: static, java/javax/jakarta, libraries, project code
+ij_java_imports_layout = $*, |, java.**, javax.**, jakarta.**, |, *, |, store.pickrr.**
 
 [*.{yaml,yml,toml}]
 indent_size = 2

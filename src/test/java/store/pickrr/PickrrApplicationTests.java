@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-/** Test cả app với Postgres thật (Testcontainers): Flyway chạy được, security và Swagger hoạt động. */
+/** Full app against a real Postgres (Testcontainers): Flyway runs, security and Swagger work. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

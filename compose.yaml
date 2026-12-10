@@ -1,15 +1,15 @@
-# Chỉ Postgres để dev:  docker compose up -d postgres   (rồi để DB_HOST=localhost trong .env)
-# Cả app + Postgres:    docker compose up --build
-# Biến lấy từ file .env (xem .env.example)
+# Postgres only, for development: docker compose up -d postgres  (then set DB_HOST=localhost in .env)
+# App + Postgres:                   docker compose up --build
+# Variables come from .env (see .env.example)
 services:
   postgres:
     image: postgres:18-alpine
     environment:
       POSTGRES_DB: ${DB_NAME:-pickrr}
       POSTGRES_USER: ${DB_USERNAME:-pickrr}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Cần đặt DB_PASSWORD trong .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     volumes:
-      # Postgres 18 lưu dữ liệu trong /var/lib/postgresql/18/docker, nên mount thư mục cha
+      # Postgres 18 stores data in /var/lib/postgresql/18/docker, so mount the parent directory
       - pgdata:/var/lib/postgresql
     ports:
       - "5432:5432"
@@ -22,12 +22,12 @@ services:
   app:
     build: .
     environment:
-      DB_HOST: postgres # trỏ vào service postgres ở trên, không phải DB_HOST trong .env
+      DB_HOST: postgres # the postgres service above, not DB_HOST from .env
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-pickrr}
       DB_USERNAME: ${DB_USERNAME:-pickrr}
       DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET:?Cần đặt JWT_SECRET trong .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
     ports:
       - "8080:8080"
     depends_on:

@@ -3,5 +3,26 @@ java = "temurin-25"
 gradle = "9.9.3"
 
 [env]
-# Tự nạp biến từ .env khi vào thư mục dự án (bỏ qua nếu chưa có file)
+# Load variables from .env in the project directory (skipped if the file does not exist)
 _.file = { path = ".env", redact = true }
+
+# Run: mise run <task> (or just: mise <task>). List: mise tasks
+[tasks.build]
+description = "Build and run all tests (OrbStack must be running)"
+run = "./gradlew build"
+
+[tasks.test]
+description = "Run tests only"
+run = "./gradlew test"
+
+[tasks.dev]
+description = "Run the app locally (needs Postgres and .env)"
+run = "./gradlew bootRun"
+
+[tasks."db:up"]
+description = "Start local Postgres with docker compose"
+run = "docker compose up -d postgres"
+
+[tasks."db:down"]
+description = "Stop local Postgres (keeps data)"
+run = "docker compose stop postgres"

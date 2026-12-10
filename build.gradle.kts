@@ -12,7 +12,7 @@ java {
 }
 
 repositories {
-    maven("https://maven-central.storage-download.googleapis.com/maven2/") // mirror, xem settings.gradle.kts
+    maven("https://maven-central.storage-download.googleapis.com/maven2/") // mirror, see settings.gradle.kts
     mavenCentral()
 }
 
@@ -20,7 +20,7 @@ dependencyManagement {
     imports { mavenBom("org.springframework.modulith:spring-modulith-bom:2.2.0") }
 }
 
-// Không ghi version: Spring Boot / Spring Modulith BOM quản lý
+// No versions here: managed by the Spring Boot / Spring Modulith BOMs
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -50,8 +50,8 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// Test cần DB dùng Testcontainers (cần Docker: OrbStack ở local, có sẵn trên CI)
+// DB tests use Testcontainers (needs Docker: OrbStack locally, available on CI)
 tasks.test { useJUnitPlatform() }
 
-// Chỉ cần jar chạy được của Spring Boot, không sinh thêm jar "-plain"
+// Only the executable Spring Boot jar, no extra "-plain" jar
 tasks.jar { enabled = false }

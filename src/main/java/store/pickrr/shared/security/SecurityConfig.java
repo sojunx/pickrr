@@ -7,7 +7,6 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
-
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,8 +27,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * API stateless, xác thực bằng JWT qua OAuth2 Resource Server (không cần filter tự viết).
- * Token do module identity cấp, ký HS256 bằng {@code pickrr.jwt.secret}. Claim "roles" thành ROLE_*.
+ * Stateless API authenticated with JWTs via the OAuth2 Resource Server (no custom filter).
+ * Tokens are issued by the identity module, signed HS256 with {@code pickrr.jwt.secret}. The "roles" claim maps to ROLE_*.
  */
 @Configuration
 @EnableMethodSecurity
@@ -41,19 +40,12 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.requestMatchers("/auth/**")
-                        .permitAll()
-                        .requestMatchers("/actuator/health/**", "/actuator/info")
-                        .permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
-                        .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/products/**", "/categories/**", "/shops/**")
-                        .permitAll()
-                        .anyRequest()
-                        .authenticated())
-                .oauth2ResourceServer(rs -> rs.jwt(withDefaults()))
-                .build();
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authorizeHttpRequests(
+                auth -> auth.requestMatchers("/auth/**").permitAll()
+                    .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                    .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/products/**", "/categories/**", "/shops/**").permitAll()
+                    .anyRequest().authenticated()).oauth2ResourceServer(rs -> rs.jwt(withDefaults())).build();
     }
 
     @Bean
@@ -72,10 +64,10 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtEncoder jwtEncoder(JwtProperties props) { return new NimbusJwtEncoder(new ImmutableSecret<>(secretKey(props))); }
+    JwtEncoder jwtEncoder(JwtProperties props) {return new NimbusJwtEncoder(new ImmutableSecret<>(secretKey(props)));}
 
     @Bean
-    PasswordEncoder passwordEncoder() { return PasswordEncoderFactories.createDelegatingPasswordEncoder(); }
+    PasswordEncoder passwordEncoder() {return PasswordEncoderFactories.createDelegatingPasswordEncoder();}
 
     private static SecretKey secretKey(JwtProperties props) {
         return new SecretKeySpec(props.secret().getBytes(StandardCharsets.UTF_8), "HmacSHA256");
