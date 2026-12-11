@@ -8,13 +8,13 @@ class ModularityTests {
 
     private final ApplicationModules modules = ApplicationModules.of(PickrrApplication.class);
 
-    /** Build fail nếu module dùng phần internal của module khác, có vòng phụ thuộc, hoặc vi phạm allowedDependencies. */
+    /** Fails the build if a module uses another module's internals, has a cycle, or breaks allowedDependencies. */
     @Test
     void verifiesModuleBoundaries() {
         modules.verify();
     }
 
-    /** Sinh sơ đồ module (PlantUML) và tài liệu vào build/spring-modulith-docs. */
+    /** Writes module diagrams (PlantUML) and docs to build/spring-modulith-docs. */
     @Test
     void writesDocumentation() {
         new Documenter(modules).writeDocumentation();

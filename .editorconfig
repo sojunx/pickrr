@@ -1,21 +1,5 @@
 root = true
 
-[*]
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-indent_style = space
-indent_size = 4
-
 [*.java]
-max_line_length = 120
-# Cho IntelliJ "Reformat Code" gần giống Palantir: gộp dòng ngắn
-ij_java_keep_line_breaks = false
-ij_java_keep_simple_classes_in_one_line = true
+# Everything else uses IntelliJ's default code style
 ij_java_keep_simple_methods_in_one_line = true
-ij_java_keep_simple_lambdas_in_one_line = true
-ij_java_keep_simple_blocks_in_one_line = true
-
-[*.{yaml,yml,toml}]
-indent_size = 2

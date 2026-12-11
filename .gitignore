@@ -4,9 +4,9 @@
 # Ignore Gradle build output directory
 build
 
-# Biến môi trường thật (mật khẩu DB...)
+# Real environment variables (DB password, secrets...)
 .env
 
-# IntelliJ (cấu hình cá nhân của IDE)
+# IntelliJ (personal IDE settings)
 .idea/
 *.iml

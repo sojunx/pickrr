@@ -1,7 +1,9 @@
 package store.pickrr.shared.error;
 
-/** Xung đột với trạng thái hiện tại (đã tồn tại, hết hàng...). Trả về HTTP 409. */
-public class ConflictException extends RuntimeException {
+/**
+ * Conflicts with the current state (already exists, out of stock...). Returns HTTP 409.
+ */
+public class ConflictException extends BusinessException {
 
-    public ConflictException(String message) { super(message); }
+    public ConflictException(String code, String message) {super(code, message);}
 }

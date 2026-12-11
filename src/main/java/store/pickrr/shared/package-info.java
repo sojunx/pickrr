@@ -1,7 +1,7 @@
 /**
- * Hạ tầng dùng chung cho mọi module: xử lý lỗi, security, OpenAPI.
+ * Shared infrastructure for all modules: error handling, security, OpenAPI.
  * <p>
- * Module OPEN: các module khác được dùng mọi package con. Chỉ đặt ở đây code kỹ thuật, không đặt nghiệp vụ.
+ * OPEN module: other modules may use all of its sub-packages. Technical code only, no business logic.
  */
 @ApplicationModule(type = ApplicationModule.Type.OPEN)
 package store.pickrr.shared;

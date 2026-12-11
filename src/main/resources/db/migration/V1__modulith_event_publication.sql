@@ -1,5 +1,5 @@
--- Bảng lưu event của Spring Modulith (event publication registry, schema v2 cho PostgreSQL).
--- Lấy nguyên từ spring-modulith-events-jdbc: org/springframework/modulith/events/jdbc/schemas/v2/schema-postgresql.sql
+-- Spring Modulith event publication registry table (schema v2 for PostgreSQL).
+-- Copied verbatim from spring-modulith-events-jdbc: org/springframework/modulith/events/jdbc/schemas/v2/schema-postgresql.sql
 CREATE TABLE IF NOT EXISTS event_publication
 (
   id                     UUID NOT NULL,
