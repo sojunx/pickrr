@@ -15,7 +15,7 @@
 - Tools (Java, Gradle) are managed by `mise.toml`; common commands are mise tasks (see Commands).
 - Stack: Spring Boot 4.2, Spring Modulith 2.2, Java 25, JPA + PostgreSQL 18, Flyway, Bean Validation, Spring Security (OAuth2 Resource Server), springdoc, Lombok. Plugin/BOM versions are written directly in `build.gradle.kts`; library versions come from the Spring Boot / Spring Modulith BOMs.
 - Project version has no suffix (`0.0.1`, never `-SNAPSHOT`).
-- **Formatting**: IntelliJ's **default** Java code style. `.editorconfig` only adds `keep_simple_methods_in_one_line`. No external formatter (Spotless...). Run `mise format` (IntelliJ's headless formatter, works while the IDE is open) after writing code. Never reformat Flyway migrations.
+- **Formatting**: IntelliJ's **default** Java code style; there is no `.editorconfig`. No external formatter (Spotless...). Never reformat Flyway migrations.
 - **Few files**: keep the root directory lean; do not add config files unless really needed.
 - **Lombok**: `@RequiredArgsConstructor` for constructor injection, `@Getter` on entities. JPA entities: `@NoArgsConstructor(access = PROTECTED)` plus factory methods; never `@Data`.
 
@@ -114,7 +114,6 @@ mise tasks (`mise tasks` lists them):
 
 - `mise build`: build + all tests (OrbStack must be running for Testcontainers)
 - `mise test`: tests only
-- `mise format`: format `src/main/java` and `src/test/java` with IntelliJ's formatter
 - `mise dev`: run the app locally (needs Postgres and `.env`)
 - `mise db:up` / `mise db:down`: start / stop local Postgres (docker compose)
 - Swagger: http://localhost:8080/swagger-ui.html
