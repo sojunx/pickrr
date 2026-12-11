@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     java
     id("org.springframework.boot") version "4.2.0"
@@ -51,7 +53,14 @@ dependencies {
 }
 
 // DB tests use Testcontainers (needs Docker: OrbStack locally, available on CI)
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    // Print why a test failed (expected vs actual, stack trace) instead of just "AssertionError at ..."
+    testLogging {
+        events("failed", "skipped")
+        exceptionFormat = TestExceptionFormat.FULL
+    }
+}
 
 // Only the executable Spring Boot jar, no extra "-plain" jar
 tasks.jar { enabled = false }

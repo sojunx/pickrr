@@ -2,6 +2,7 @@ package store.pickrr.shared.error;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -12,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.*;
+
 import store.pickrr.shared.security.SecurityConfig;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -143,11 +145,14 @@ class GlobalExceptionHandlerTests {
         var response = mvc.post().uri("/test/not-found").with(jwt());
 
         // Assert
-        assertThat(response).hasStatus(HttpStatus.METHOD_NOT_ALLOWED).bodyJson().extractingPath("$.code").isEqualTo("METHOD_NOT_ALLOWED");
+        assertThat(response)
+                .hasStatus(HttpStatus.METHOD_NOT_ALLOWED)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("METHOD_NOT_ALLOWED");
     }
 
-    record NameRequest(@NotBlank String name) {
-    }
+    record NameRequest(@NotBlank String name) {}
 
     /**
      * Test-only controller: each endpoint throws one kind of error.

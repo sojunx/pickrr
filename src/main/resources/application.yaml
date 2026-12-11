@@ -13,7 +13,8 @@ spring:
     hibernate:
       # Schema is managed by Flyway (src/main/resources/db/migration). Hibernate only validates entities against tables.
       ddl-auto: validate
-
+  data.web.pageable:
+    max-page-size: 100
 pickrr:
   jwt:
     secret: ${JWT_SECRET:}

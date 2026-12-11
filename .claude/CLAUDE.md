@@ -39,9 +39,45 @@
 
 ## Technical foundation
 
-- **Errors**: throw `NotFoundException` (404) or `ConflictException` (409) — subclasses of `BusinessException`, each carrying a stable error `code` — or `IllegalArgumentException` (400), all from `store.pickrr.shared.error`. `GlobalExceptionHandler` returns every error as a ProblemDetail with a `code`; validation errors also include `errors: {field: message}`. No try/catch-to-response in controllers.
+- **Errors** and **pagination**: see API conventions below.
 - **Security**: HS256 JWTs issued by `identity` (`POST /auth/login`, to be rebuilt), validated by the OAuth2 Resource Server (no custom filter). Key in `pickrr.jwt.secret` (env `JWT_SECRET`, ≥ 32 chars). Current user: `@AuthenticationPrincipal Jwt jwt` → `UUID.fromString(jwt.getSubject())`. Authorization: `roles` claim → `ROLE_*`, use `@PreAuthorize`. Public endpoints are declared in `SecurityConfig`.
 - **Swagger**: `/swagger-ui.html` (springdoc), spec at `/v3/api-docs`. Endpoints that need no token are annotated with an empty `@SecurityRequirements`.
+
+## API conventions
+
+### Errors
+
+Every error response is a ProblemDetail (RFC 9457) with a stable `code` that clients can rely on (`detail` is human-readable and may change):
+
+```json
+{ "status": 409, "title": "Conflict", "detail": "Email already registered", "code": "USER_EMAIL_TAKEN" }
+```
+
+- Business errors: throw a subclass of `BusinessException` with a module-prefixed `UPPER_SNAKE_CASE` code — `NotFoundException("SHOP_NOT_FOUND", ...)` → 404, `ConflictException("USER_EMAIL_TAKEN", ...)` → 409. `BusinessException` is abstract on purpose.
+- Fixed codes produced by `GlobalExceptionHandler`:
+
+| Situation | Status | `code` |
+|---|---|---|
+| Bean Validation failed (also has `errors: {field: message}`) | 400 | `VALIDATION_FAILED` |
+| `IllegalArgumentException` | 400 | `BAD_REQUEST` |
+| Missing/invalid token (also from the security filter chain) | 401 | `UNAUTHORIZED` |
+| Authenticated but not allowed (`@PreAuthorize`, filter chain) | 403 | `FORBIDDEN` |
+| Unexpected exception (logged) | 500 | `INTERNAL_ERROR` |
+| Built-in Spring MVC errors (no route, wrong method, bad media type...) | as Spring decides | HTTP status name, e.g. `NOT_FOUND`, `METHOD_NOT_ALLOWED` |
+
+- 401/403 from Spring Security are routed to `GlobalExceptionHandler` via `HandlerExceptionResolver` in `SecurityConfig`, so there is a single place that formats errors.
+- Tests for all of the above live in `GlobalExceptionHandlerTests`; add a case there when adding a new error type.
+
+### Pagination
+
+- List endpoints take a Spring Data `Pageable`: `?page=&size=&sort=field,asc|desc`. `page` is 0-based; default `size` is 20, maximum 100 (`spring.data.web.pageable.max-page-size`).
+- Return `PageResponse<T>` (`store.pickrr.shared.web`), never Spring Data's `Page` directly:
+
+```json
+{ "content": [ ... ], "page": 0, "size": 20, "totalElements": 57, "totalPages": 3 }
+```
+
+- Map entities to DTOs before wrapping: `PageResponse.from(page.map(ProductResponse::from))`.
 
 ## Database
 
