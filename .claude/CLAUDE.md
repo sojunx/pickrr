@@ -15,7 +15,7 @@
 - Tools (Java, Gradle) are managed by `mise.toml`; common commands are mise tasks (see Commands).
 - Stack: Spring Boot 4.2, Spring Modulith 2.2, Java 25, JPA + PostgreSQL 18, Flyway, Bean Validation, Spring Security (OAuth2 Resource Server), springdoc, Lombok. Plugin/BOM versions are written directly in `build.gradle.kts`; library versions come from the Spring Boot / Spring Modulith BOMs.
 - Project version has no suffix (`0.0.1`, never `-SNAPSHOT`).
-- **Formatting**: IntelliJ's formatter driven by `.editorconfig`: short constructs stay on one line; anything over 120 chars is chopped down (one item per line, continuation indent 8); explicit imports. No external formatter (Spotless...). Run `mise format` (IntelliJ's headless formatter, works while the IDE is open) after writing code. Never reformat Flyway migrations.
+- **Formatting**: IntelliJ's **default** Java code style. `.editorconfig` only adds `keep_simple_methods_in_one_line`. No external formatter (Spotless...). Run `mise format` (IntelliJ's headless formatter, works while the IDE is open) after writing code. Never reformat Flyway migrations.
 - **Few files**: keep the root directory lean; do not add config files unless really needed.
 - **Lombok**: `@RequiredArgsConstructor` for constructor injection, `@Getter` on entities. JPA entities: `@NoArgsConstructor(access = PROTECTED)` plus factory methods; never `@Data`.
 

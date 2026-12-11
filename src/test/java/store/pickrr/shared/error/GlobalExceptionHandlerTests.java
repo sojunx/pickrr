@@ -1,11 +1,7 @@
 package store.pickrr.shared.error;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -15,13 +11,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.bind.annotation.*;
 import store.pickrr.shared.security.SecurityConfig;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 @WebMvcTest(GlobalExceptionHandlerTests.ErrorTestController.class)
 @Import({SecurityConfig.class, GlobalExceptionHandlerTests.ErrorTestController.class})
@@ -134,9 +128,30 @@ class GlobalExceptionHandlerTests {
         assertThat(response).hasStatus(HttpStatus.FORBIDDEN).bodyJson().extractingPath("$.code").isEqualTo("FORBIDDEN");
     }
 
-    record NameRequest(@NotBlank String name) {}
+    @Test
+    void doesNotExistReturns404WithCode() {
+        // Act
+        var response = mvc.get().uri("/test/does-not-exist").with(jwt());
 
-    /** Test-only controller: each endpoint throws one kind of error. */
+        // Assert
+        assertThat(response).hasStatus(HttpStatus.NOT_FOUND).bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
+    }
+
+    @Test
+    void methodNotAllowedReturns405WithCode() {
+        // Act
+        var response = mvc.post().uri("/test/not-found").with(jwt());
+
+        // Assert
+        assertThat(response).hasStatus(HttpStatus.METHOD_NOT_ALLOWED).bodyJson().extractingPath("$.code").isEqualTo("METHOD_NOT_ALLOWED");
+    }
+
+    record NameRequest(@NotBlank String name) {
+    }
+
+    /**
+     * Test-only controller: each endpoint throws one kind of error.
+     */
     @RestController
     @RequestMapping("/test")
     static class ErrorTestController {
