@@ -40,7 +40,7 @@
 ## Technical foundation
 
 - **Errors** and **pagination**: see API conventions below.
-- **Security**: HS256 JWTs issued by `identity` (`POST /auth/login`, to be rebuilt), validated by the OAuth2 Resource Server (no custom filter). Key in `pickrr.jwt.secret` (env `JWT_SECRET`, ≥ 32 chars). Current user: `@AuthenticationPrincipal Jwt jwt` → `UUID.fromString(jwt.getSubject())`. Authorization: `roles` claim → `ROLE_*`, use `@PreAuthorize`. Public endpoints are declared in `SecurityConfig`.
+- **Security**: HS256 JWTs issued by `identity` (`POST /auth/login`, to be rebuilt), validated by the OAuth2 Resource Server (no custom filter). Key in `application.jwt.secret` (env `JWT_SECRET`, ≥ 32 chars). Current user: `@AuthenticationPrincipal Jwt jwt` → `UUID.fromString(jwt.getSubject())`. Authorization: `roles` claim → `ROLE_*`, use `@PreAuthorize`. Public endpoints are declared in `SecurityConfig`.
 - **Swagger**: `/swagger-ui.html` (springdoc), spec at `/v3/api-docs`. Endpoints that need no token are annotated with an empty `@SecurityRequirements`.
 
 ## API conventions

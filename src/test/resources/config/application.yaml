@@ -1,6 +1,4 @@
 # Test-only configuration that overrides src/main/resources/application.yaml
 # (Spring reads classpath:/config/ after classpath:/, so values here win).
 # The database is provided by Testcontainers via @ServiceConnection (see TestcontainersConfiguration).
-pickrr:
-  jwt:
-    secret: test-secret-at-least-32-characters-long
+application.jwt.secret: test-secret-at-least-32-characters-long
