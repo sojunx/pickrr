@@ -1,0 +1,6 @@
+CREATE TABLE roles (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(25) NOT NULL UNIQUE
+);
+
+INSERT INTO roles (name) VALUES ('USER'), ('ADMIN');

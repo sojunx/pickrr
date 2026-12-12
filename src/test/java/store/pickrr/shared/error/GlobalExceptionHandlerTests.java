@@ -2,7 +2,6 @@ package store.pickrr.shared.error;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -13,7 +12,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.*;
-
 import store.pickrr.shared.security.SecurityConfig;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,9 +51,22 @@ class GlobalExceptionHandlerTests {
     }
 
     @Test
-    void illegalArgumentExceptionReturns400WithCode() {
+    void badRequestExceptionReturns400WithCode() {
         // Act
         var response = mvc.get().uri("/test/bad-request").with(jwt());
+
+        // Assert
+        assertThat(response)
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("THING_INVALID");
+    }
+
+    @Test
+    void illegalArgumentExceptionReturns400WithCode() {
+        // Act
+        var response = mvc.get().uri("/test/illegal-argument").with(jwt());
 
         // Assert
         assertThat(response)
@@ -68,7 +79,7 @@ class GlobalExceptionHandlerTests {
     @Test
     void unexpectedExceptionReturns500WithCode() {
         // Act
-        var response = mvc.get().uri("/test/boom").with(jwt());
+        var response = mvc.get().uri("/test/unexpected").with(jwt());
 
         // Assert
         assertThat(response)
@@ -98,7 +109,7 @@ class GlobalExceptionHandlerTests {
     @Test
     void missingTokenReturns401WithCode() {
         // Act
-        var response = mvc.get().uri("/test/unauthorized");
+        var response = mvc.get().uri("/test/authenticated");
 
         // Assert
         assertThat(response)
@@ -111,7 +122,7 @@ class GlobalExceptionHandlerTests {
     @Test
     void invalidTokenReturns401WithCode() {
         // Act
-        var response = mvc.get().uri("/test/unauthorized").header(HttpHeaders.AUTHORIZATION, "Bearer invalid-jwt");
+        var response = mvc.get().uri("/test/authenticated").header(HttpHeaders.AUTHORIZATION, "Bearer invalid-jwt");
 
         // Assert
         assertThat(response)
@@ -124,7 +135,7 @@ class GlobalExceptionHandlerTests {
     @Test
     void missingRoleReturns403WithCode() {
         // Act
-        var response = mvc.get().uri("/test/forbidden").with(jwt());
+        var response = mvc.get().uri("/test/admin-only").with(jwt());
 
         // Assert
         assertThat(response).hasStatus(HttpStatus.FORBIDDEN).bodyJson().extractingPath("$.code").isEqualTo("FORBIDDEN");
@@ -152,8 +163,6 @@ class GlobalExceptionHandlerTests {
                 .isEqualTo("METHOD_NOT_ALLOWED");
     }
 
-    record NameRequest(@NotBlank String name) {}
-
     /**
      * Test-only controller: each endpoint throws one kind of error.
      */
@@ -167,19 +176,25 @@ class GlobalExceptionHandlerTests {
         void conflict() {throw new ConflictException("THING_TAKEN", "Thing taken");}
 
         @GetMapping("/bad-request")
-        void badRequest() {throw new IllegalArgumentException("Bad request");}
+        void badRequest() {throw new BadRequestException("THING_INVALID", "Thing invalid");}
 
-        @GetMapping("/boom")
-        void boom() {throw new RuntimeException("Boom");}
+        @GetMapping("/illegal-argument")
+        void illegalArgument() {throw new IllegalArgumentException("Illegal argument");}
+
+        @GetMapping("/unexpected")
+        void unexpected() {throw new RuntimeException("Boom");}
+
+        record NameRequest(@NotBlank String name) {}
 
         @PostMapping("/validate")
         void validate(@Valid @RequestBody NameRequest body) {}
 
-        @GetMapping("/unauthorized")
-        void unauthorized() {}
+        /** Requires authentication (any endpoint not listed as public in SecurityConfig). */
+        @GetMapping("/authenticated")
+        void authenticated() {}
 
-        @GetMapping("/forbidden")
+        @GetMapping("/admin-only")
         @PreAuthorize("hasRole('ADMIN')")
-        void forbidden() {}
+        void adminOnly() {}
     }
 }

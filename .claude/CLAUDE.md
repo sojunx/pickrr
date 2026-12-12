@@ -15,7 +15,7 @@
 - Tools (Java, Gradle) are managed by `mise.toml`; common commands are mise tasks (see Commands).
 - Stack: Spring Boot 4.2, Spring Modulith 2.2, Java 25, JPA + PostgreSQL 18, Flyway, Bean Validation, Spring Security (OAuth2 Resource Server), springdoc, Lombok. Plugin/BOM versions are written directly in `build.gradle.kts`; library versions come from the Spring Boot / Spring Modulith BOMs.
 - Project version has no suffix (`0.0.1`, never `-SNAPSHOT`).
-- **Formatting**: IntelliJ's **default** Java code style. `.editorconfig` only adds `keep_simple_methods_in_one_line`. No external formatter (Spotless...). Run `mise format` (IntelliJ's headless formatter, works while the IDE is open) after writing code. Never reformat Flyway migrations.
+- **Formatting**: IntelliJ's **default** Java code style; there is no `.editorconfig`. No external formatter (Spotless...). Never reformat Flyway migrations.
 - **Few files**: keep the root directory lean; do not add config files unless really needed.
 - **Lombok**: `@RequiredArgsConstructor` for constructor injection, `@Getter` on entities. JPA entities: `@NoArgsConstructor(access = PROTECTED)` plus factory methods; never `@Data`.
 
@@ -45,6 +45,10 @@
 
 ## API conventions
 
+### Paths
+
+- All business endpoints live under `/api/v1/...` (e.g. `/api/v1/auth/signup`, `/api/v1/users`). Public endpoints are listed in `SecurityConfig` with the same prefix. Actuator, Swagger and `/v3/api-docs` stay outside the prefix.
+
 ### Errors
 
 Every error response is a ProblemDetail (RFC 9457) with a stable `code` that clients can rely on (`detail` is human-readable and may change):
@@ -53,7 +57,7 @@ Every error response is a ProblemDetail (RFC 9457) with a stable `code` that cli
 { "status": 409, "title": "Conflict", "detail": "Email already registered", "code": "USER_EMAIL_TAKEN" }
 ```
 
-- Business errors: throw a subclass of `BusinessException` with a module-prefixed `UPPER_SNAKE_CASE` code — `NotFoundException("SHOP_NOT_FOUND", ...)` → 404, `ConflictException("USER_EMAIL_TAKEN", ...)` → 409. `BusinessException` is abstract on purpose.
+- Business errors: throw a subclass of `BusinessException` with a module-prefixed `UPPER_SNAKE_CASE` code — `BadRequestException("USER_PASSWORD_MISMATCH", ...)` → 400, `NotFoundException("SHOP_NOT_FOUND", ...)` → 404, `ConflictException("USER_EMAIL_TAKEN", ...)` → 409 (409 only for conflicts with existing state, not for invalid input). `BusinessException` is abstract on purpose.
 - Fixed codes produced by `GlobalExceptionHandler`:
 
 | Situation | Status | `code` |
@@ -114,7 +118,6 @@ mise tasks (`mise tasks` lists them):
 
 - `mise build`: build + all tests (OrbStack must be running for Testcontainers)
 - `mise test`: tests only
-- `mise format`: format `src/main/java` and `src/test/java` with IntelliJ's formatter
 - `mise dev`: run the app locally (needs Postgres and `.env`)
 - `mise db:up` / `mise db:down`: start / stop local Postgres (docker compose)
 - Swagger: http://localhost:8080/swagger-ui.html
