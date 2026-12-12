@@ -19,10 +19,11 @@ spring:
   data.web.pageable:
     max-page-size: 100
 
-pickrr:
-  jwt:
-    secret: ${JWT_SECRET:}
-    ttl: 1h
+application:
+  jwt.secret: ${JWT_SECRET:}
+  jwt.ttl: 1h
+  admin.email: ${ADMIN_EMAIL:}
+  admin.password: ${ADMIN_PASSWORD:}
 
 management.endpoints.web.exposure:
   include: health,info

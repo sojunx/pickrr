@@ -54,4 +54,8 @@ public class User {
 
         return user;
     }
+
+    public void grant(Role role) {
+        roles.add(role);
+    }
 }
