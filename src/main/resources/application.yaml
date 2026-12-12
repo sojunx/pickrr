@@ -1,27 +1,28 @@
 spring:
-  application:
-    name: pickrr
-  config:
-    # Read variables from .env in the project directory (works from IntelliJ and Gradle). Skipped if missing.
-    import: optional:file:.env[.properties]
+  application.name: pickrr
+
+  # Read variables from .env in the project directory (works from IntelliJ and Gradle). Skipped if missing.
+  config.import: optional:file:.env[.properties]
+
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:pickrr}
     username: ${DB_USERNAME:pickrr}
     password: ${DB_PASSWORD:}
+
   jpa:
     open-in-view: false
-    hibernate:
-      # Schema is managed by Flyway (src/main/resources/db/migration). Hibernate only validates entities against tables.
-      ddl-auto: validate
+    # Schema is managed by Flyway (src/main/resources/db/migration). Hibernate only validates entities against tables.
+    hibernate.ddl-auto: validate
+    properties:
+      hibernate.default_batch_fetch_size: 50
+
   data.web.pageable:
     max-page-size: 100
+
 pickrr:
   jwt:
     secret: ${JWT_SECRET:}
     ttl: 1h
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
+management.endpoints.web.exposure:
+  include: health,info

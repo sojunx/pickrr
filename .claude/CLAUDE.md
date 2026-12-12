@@ -45,6 +45,10 @@
 
 ## API conventions
 
+### Paths
+
+- All business endpoints live under `/api/v1/...` (e.g. `/api/v1/auth/signup`, `/api/v1/users`). Public endpoints are listed in `SecurityConfig` with the same prefix. Actuator, Swagger and `/v3/api-docs` stay outside the prefix.
+
 ### Errors
 
 Every error response is a ProblemDetail (RFC 9457) with a stable `code` that clients can rely on (`detail` is human-readable and may change):
@@ -53,7 +57,7 @@ Every error response is a ProblemDetail (RFC 9457) with a stable `code` that cli
 { "status": 409, "title": "Conflict", "detail": "Email already registered", "code": "USER_EMAIL_TAKEN" }
 ```
 
-- Business errors: throw a subclass of `BusinessException` with a module-prefixed `UPPER_SNAKE_CASE` code — `NotFoundException("SHOP_NOT_FOUND", ...)` → 404, `ConflictException("USER_EMAIL_TAKEN", ...)` → 409. `BusinessException` is abstract on purpose.
+- Business errors: throw a subclass of `BusinessException` with a module-prefixed `UPPER_SNAKE_CASE` code — `BadRequestException("USER_PASSWORD_MISMATCH", ...)` → 400, `NotFoundException("SHOP_NOT_FOUND", ...)` → 404, `ConflictException("USER_EMAIL_TAKEN", ...)` → 409 (409 only for conflicts with existing state, not for invalid input). `BusinessException` is abstract on purpose.
 - Fixed codes produced by `GlobalExceptionHandler`:
 
 | Situation | Status | `code` |
